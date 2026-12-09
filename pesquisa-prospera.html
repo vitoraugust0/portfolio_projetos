@@ -163,6 +163,15 @@
 			<h2>Sua experiência com a Prospera</h2>
 			<p class="hint">Responda com sinceridade, toda opinião é bem-vinda.</p>
 
+			<div class="q">
+				<span class="label">Identifique-se</span>
+				<div class="grid2">
+					<div class="field full" id="f_nome"><label for="cliente_nome">Nome completo <span class="req">*</span></label><input type="text" id="cliente_nome" name="cliente_nome" autocomplete="name" placeholder="Seu nome e sobrenome"><div class="error">Informe seu nome completo (nome e sobrenome).</div></div>
+					<div class="field" id="f_tel"><label for="cliente_telefone">Telefone / WhatsApp <span class="req">*</span></label><input type="tel" id="cliente_telefone" name="cliente_telefone" autocomplete="tel" placeholder="(00) 00000-0000"><div class="error">Informe um telefone válido com DDD.</div></div>
+					<div class="field"><label for="cliente_empresa">Empresa <span class="opt">(opcional)</span></label><input type="text" id="cliente_empresa" name="cliente_empresa" autocomplete="organization"></div>
+				</div>
+			</div>
+
 			<div class="q" data-required="nps">
 				<span class="label">1. De 0 a 10, o quanto você recomendaria a Prospera a um amigo ou colega? <span class="req">*</span></span>
 				<div class="nps" id="npsGroup"></div>
@@ -239,14 +248,6 @@
 			<div class="q">
 				<label for="melhorias">8. O que podemos melhorar? <span class="opt">(opcional)</span></label>
 				<textarea id="melhorias" name="melhorias" placeholder="Toda sugestão é bem-vinda."></textarea>
-			</div>
-
-			<div class="q">
-				<span class="label">Seus dados <span class="opt">(opcional, para retornarmos o contato)</span></span>
-				<div class="grid2">
-					<div class="field"><label for="cliente_nome">Seu nome</label><input type="text" id="cliente_nome" name="cliente_nome" autocomplete="name"></div>
-					<div class="field"><label for="cliente_empresa">Empresa</label><input type="text" id="cliente_empresa" name="cliente_empresa" autocomplete="organization"></div>
-				</div>
 			</div>
 		</section>
 
@@ -386,6 +387,7 @@ function updateConsent() {
 	consentWrap.style.display = getReferrals().length ? "flex" : "none";
 }
 addRefBtn.addEventListener("click", addReferral);
+document.getElementById("cliente_telefone").addEventListener("input", maskPhone);
 addReferral();
 
 /* ---------- validação ---------- */
@@ -402,6 +404,15 @@ function validateStep(idx) {
 		q.classList.toggle("invalid", !filled);
 		if (!filled) ok = false;
 	});
+	if (step.dataset.step === "1") {
+		const nome = document.getElementById("cliente_nome").value.trim();
+		const tel = document.getElementById("cliente_telefone").value.replace(/\D/g, "");
+		const nomeBad = nome.split(/\s+/).filter(w => w.length > 1).length < 2;
+		const telBad = tel.length < 10;
+		document.getElementById("f_nome").classList.toggle("invalid", nomeBad);
+		document.getElementById("f_tel").classList.toggle("invalid", telBad);
+		if (nomeBad || telBad) ok = false;
+	}
 	if (step.dataset.step === "4") {
 		const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 		[...refBox.children].forEach(d => {
