@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Pesquisa de Satisfação | Prospera</title>
+	<style>
+		:root {
+			--brand: #0f7a5c;
+			--brand-dark: #0a5a44;
+			--brand-soft: #e6f4ef;
+			--ink: #1d2a26;
+			--muted: #5f6f6a;
+			--line: #d9e2df;
+			--bg: #f5f8f7;
+			--card: #ffffff;
+			--danger: #c0392b;
+			--radius: 14px;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+			background: var(--bg);
+			color: var(--ink);
+			line-height: 1.5;
+		}
+		.wrap { max-width: 720px; margin: 0 auto; padding: 32px 18px 64px; }
+		header.top { text-align: center; margin-bottom: 24px; }
+		.logo {
+			display: inline-flex; align-items: center; gap: 10px;
+			font-weight: 700; font-size: 1.5rem; color: var(--brand); letter-spacing: .5px;
+		}
+		.logo-mark {
+			width: 38px; height: 38px; border-radius: 10px; background: var(--brand);
+			color: #fff; display: grid; place-items: center; font-size: 1.2rem;
+		}
+		header.top p { color: var(--muted); margin: 8px 0 0; }
+
+		.progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+		.progress > div { height: 100%; width: 0; background: var(--brand); transition: width .35s ease; }
+		.step-label { font-size: .85rem; color: var(--muted); margin-bottom: 16px; text-align: right; }
+
+		.card {
+			background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+			padding: 28px 24px; box-shadow: 0 6px 24px rgba(15, 122, 92, .06);
+		}
+		.step { display: none; }
+		.step.active { display: block; animation: fade .3s ease; }
+		@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+		h2 { margin: 0 0 6px; font-size: 1.35rem; }
+		.hint { color: var(--muted); margin: 0 0 22px; font-size: .95rem; }
+
+		.q { margin-bottom: 26px; }
+		.q:last-child { margin-bottom: 0; }
+		.q > label, .q > .label { display: block; font-weight: 600; margin-bottom: 10px; }
+		.req { color: var(--danger); }
+		.opt { color: var(--muted); font-weight: 400; font-size: .85rem; }
+
+		/* NPS */
+		.nps { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; }
+		.nps label, .chips label, .stars label { cursor: pointer; }
+		.nps input, .chips input, .stars input { position: absolute; opacity: 0; pointer-events: none; }
+		.nps span {
+			display: grid; place-items: center; height: 44px; border: 1px solid var(--line);
+			border-radius: 10px; font-weight: 600; transition: all .15s;
+		}
+		.nps label:hover span { border-color: var(--brand); }
+		.nps input:checked + span { background: var(--brand); color: #fff; border-color: var(--brand); }
+		.nps input:focus-visible + span, .chips input:focus-visible + span, .stars input:focus-visible + span { outline: 3px solid #9fd6c3; }
+		.nps-legend { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+
+		/* Stars */
+		.stars { display: inline-flex; flex-direction: row-reverse; gap: 4px; }
+		.stars span { font-size: 2rem; color: #cfd8d5; transition: color .1s; line-height: 1; }
+		.stars label:hover span, .stars label:hover ~ label span,
+		.stars input:checked + span, .stars label:has(input:checked) ~ label span { color: #f2b01e; }
+		.rating-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+			padding: 12px 0; border-bottom: 1px solid var(--line); }
+		.rating-row:last-child { border-bottom: 0; }
+		.rating-row .label { font-weight: 500; }
+
+		/* Chips */
+		.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+		.chips span {
+			display: inline-block; padding: 9px 16px; border: 1px solid var(--line); border-radius: 99px;
+			transition: all .15s; background: #fff;
+		}
+		.chips label:hover span { border-color: var(--brand); }
+		.chips input:checked + span { background: var(--brand-soft); border-color: var(--brand); color: var(--brand-dark); font-weight: 600; }
+
+		input[type=text], input[type=email], input[type=tel], textarea, select {
+			width: 100%; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+			font: inherit; color: inherit; background: #fff;
+		}
+		input:focus, textarea:focus, select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px #cdebe0; }
+		textarea { min-height: 96px; resize: vertical; }
+
+		.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+		.grid2 .full { grid-column: 1 / -1; }
+		.field label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+
+		.referral {
+			border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin-bottom: 14px; position: relative;
+			background: #fbfdfc;
+		}
+		.referral h3 { margin: 0 0 12px; font-size: 1rem; color: var(--brand-dark); }
+		.remove-ref {
+			position: absolute; top: 10px; right: 10px; background: none; border: 0; color: var(--muted);
+			cursor: pointer; font-size: .85rem;
+		}
+		.remove-ref:hover { color: var(--danger); }
+
+		.check { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; margin-top: 16px; }
+		.check input { margin-top: 4px; accent-color: var(--brand); width: 18px; height: 18px; flex-shrink: 0; }
+
+		.btn {
+			appearance: none; border: 0; border-radius: 10px; padding: 12px 22px; font: inherit; font-weight: 600;
+			cursor: pointer; transition: background .15s;
+		}
+		.btn-primary { background: var(--brand); color: #fff; }
+		.btn-primary:hover { background: var(--brand-dark); }
+		.btn-primary:disabled { opacity: .6; cursor: wait; }
+		.btn-ghost { background: transparent; color: var(--muted); }
+		.btn-ghost:hover { color: var(--ink); }
+		.btn-outline { background: #fff; color: var(--brand); border: 1px solid var(--brand); }
+		.btn-outline:hover { background: var(--brand-soft); }
+		.nav { display: flex; justify-content: space-between; align-items: center; margin-top: 28px; }
+
+		.error { color: var(--danger); font-size: .85rem; margin-top: 6px; display: none; }
+		.q.invalid .error, .field.invalid .error { display: block; }
+		.field.invalid input { border-color: var(--danger); }
+
+		.thanks { text-align: center; padding: 20px 0; }
+		.thanks .icon {
+			width: 72px; height: 72px; border-radius: 50%; background: var(--brand-soft); color: var(--brand);
+			display: grid; place-items: center; font-size: 2.2rem; margin: 0 auto 16px;
+		}
+		footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 24px; }
+
+		@media (max-width: 560px) {
+			.nps { grid-template-columns: repeat(6, 1fr); }
+			.grid2 { grid-template-columns: 1fr; }
+			.card { padding: 22px 16px; }
+		}
+	</style>
+</head>
+<body>
+<div class="wrap">
+	<header class="top">
+		<div class="logo"><span class="logo-mark">P</span> Prospera</div>
+		<p>Sua opinião nos ajuda a crescer. Leva menos de 3 minutos.</p>
+	</header>
+
+	<div class="progress"><div id="bar"></div></div>
+	<div class="step-label" id="stepLabel"></div>
+
+	<form id="survey" class="card" novalidate>
+
+		<!-- Etapa 1: Recomendação e satisfação geral -->
+		<section class="step active" data-step="1">
+			<h2>Sua experiência com a Prospera</h2>
+			<p class="hint">Responda com sinceridade, toda opinião é bem-vinda.</p>
+
+			<div class="q" data-required="nps">
+				<span class="label">1. De 0 a 10, o quanto você recomendaria a Prospera a um amigo ou colega? <span class="req">*</span></span>
+				<div class="nps" id="npsGroup"></div>
+				<div class="nps-legend"><span>Nada provável</span><span>Muito provável</span></div>
+				<div class="error">Selecione uma nota de 0 a 10.</div>
+			</div>
+
+			<div class="q" data-required="satisfacao_geral">
+				<span class="label">2. De forma geral, qual o seu nível de satisfação com a Prospera? <span class="req">*</span></span>
+				<div class="chips">
+					<label><input type="radio" name="satisfacao_geral" value="Muito satisfeito"><span>😄 Muito satisfeito</span></label>
+					<label><input type="radio" name="satisfacao_geral" value="Satisfeito"><span>🙂 Satisfeito</span></label>
+					<label><input type="radio" name="satisfacao_geral" value="Neutro"><span>😐 Neutro</span></label>
+					<label><input type="radio" name="satisfacao_geral" value="Insatisfeito"><span>🙁 Insatisfeito</span></label>
+					<label><input type="radio" name="satisfacao_geral" value="Muito insatisfeito"><span>😞 Muito insatisfeito</span></label>
+				</div>
+				<div class="error">Escolha uma opção.</div>
+			</div>
+
+			<div class="q">
+				<span class="label">3. Há quanto tempo você é cliente da Prospera? <span class="opt">(opcional)</span></span>
+				<div class="chips">
+					<label><input type="radio" name="tempo_cliente" value="Menos de 6 meses"><span>Menos de 6 meses</span></label>
+					<label><input type="radio" name="tempo_cliente" value="6 meses a 1 ano"><span>6 meses a 1 ano</span></label>
+					<label><input type="radio" name="tempo_cliente" value="1 a 3 anos"><span>1 a 3 anos</span></label>
+					<label><input type="radio" name="tempo_cliente" value="Mais de 3 anos"><span>Mais de 3 anos</span></label>
+				</div>
+			</div>
+		</section>
+
+		<!-- Etapa 2: Avaliação detalhada -->
+		<section class="step" data-step="2">
+			<h2>Avalie alguns pontos</h2>
+			<p class="hint">De 1 a 5 estrelas, sendo 5 a melhor nota.</p>
+
+			<div class="q" data-required="ratings">
+				<span class="label">4. Como você avalia: <span class="req">*</span></span>
+				<div id="ratings"></div>
+				<div class="error">Avalie todos os itens acima.</div>
+			</div>
+
+			<div class="q" data-required="expectativa">
+				<span class="label">5. Os resultados entregues pela Prospera atenderam às suas expectativas? <span class="req">*</span></span>
+				<div class="chips">
+					<label><input type="radio" name="expectativa" value="Superaram"><span>Superaram</span></label>
+					<label><input type="radio" name="expectativa" value="Atenderam"><span>Atenderam</span></label>
+					<label><input type="radio" name="expectativa" value="Atenderam parcialmente"><span>Atenderam parcialmente</span></label>
+					<label><input type="radio" name="expectativa" value="Não atenderam"><span>Não atenderam</span></label>
+				</div>
+				<div class="error">Escolha uma opção.</div>
+			</div>
+
+			<div class="q">
+				<span class="label">6. Você voltaria a contratar a Prospera? <span class="opt">(opcional)</span></span>
+				<div class="chips">
+					<label><input type="radio" name="recontrataria" value="Com certeza"><span>Com certeza</span></label>
+					<label><input type="radio" name="recontrataria" value="Provavelmente"><span>Provavelmente</span></label>
+					<label><input type="radio" name="recontrataria" value="Não sei"><span>Não sei</span></label>
+					<label><input type="radio" name="recontrataria" value="Provavelmente não"><span>Provavelmente não</span></label>
+				</div>
+			</div>
+		</section>
+
+		<!-- Etapa 3: Comentários -->
+		<section class="step" data-step="3">
+			<h2>Conte um pouco mais</h2>
+			<p class="hint">Seus comentários são lidos pela nossa equipe.</p>
+
+			<div class="q">
+				<label for="pontos_fortes">7. O que você mais gosta na Prospera? <span class="opt">(opcional)</span></label>
+				<textarea id="pontos_fortes" name="pontos_fortes" placeholder="Ex.: atendimento, agilidade, resultados..."></textarea>
+			</div>
+
+			<div class="q">
+				<label for="melhorias">8. O que podemos melhorar? <span class="opt">(opcional)</span></label>
+				<textarea id="melhorias" name="melhorias" placeholder="Toda sugestão é bem-vinda."></textarea>
+			</div>
+
+			<div class="q">
+				<span class="label">Seus dados <span class="opt">(opcional, para retornarmos o contato)</span></span>
+				<div class="grid2">
+					<div class="field"><label for="cliente_nome">Seu nome</label><input type="text" id="cliente_nome" name="cliente_nome" autocomplete="name"></div>
+					<div class="field"><label for="cliente_empresa">Empresa</label><input type="text" id="cliente_empresa" name="cliente_empresa" autocomplete="organization"></div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Etapa 4: Indicações -->
+		<section class="step" data-step="4">
+			<h2>Indique alguém para a Prospera 🤝</h2>
+			<p class="hint">Conhece alguém que também pode se beneficiar dos nossos serviços? Deixe o contato abaixo e nós entraremos em contato com todo o cuidado. Esta etapa é opcional.</p>
+
+			<div id="referrals"></div>
+
+			<button type="button" class="btn btn-outline" id="addRef">+ Adicionar outra indicação</button>
+
+			<label class="check" id="consentWrap" style="display:none">
+				<input type="checkbox" name="consentimento_indicacao" id="consent" value="Sim">
+				<span>Confirmo que as pessoas indicadas estão de acordo em ser contatadas pela Prospera. <span class="req">*</span></span>
+			</label>
+			<div class="q" id="consentQ" style="margin:0"><div class="error">Confirme que os indicados autorizaram o contato.</div></div>
+
+			<label class="check">
+				<input type="checkbox" name="pode_citar_nome" value="Sim">
+				<span>Pode dizer aos indicados que fui eu quem os indicou.</span>
+			</label>
+		</section>
+
+		<!-- Agradecimento -->
+		<section class="step" data-step="done">
+			<div class="thanks">
+				<div class="icon">✓</div>
+				<h2>Muito obrigado!</h2>
+				<p class="hint" id="thanksMsg">Sua resposta foi registrada. Ela é muito importante para continuarmos melhorando.</p>
+			</div>
+		</section>
+
+		<div class="nav" id="nav">
+			<button type="button" class="btn btn-ghost" id="prev">← Voltar</button>
+			<button type="button" class="btn btn-primary" id="next">Continuar →</button>
+		</div>
+	</form>
+
+	<footer>Seus dados são tratados com confidencialidade, conforme a LGPD, e usados apenas pela Prospera.</footer>
+</div>
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO
+   Cole aqui a URL do Google Apps Script (veja pesquisa-prospera-apps-script.gs)
+   ou de um serviço como Formspree. Se ficar vazio, as respostas são
+   salvas apenas no navegador (modo de teste).
+   ===================================================================== */
+const ENDPOINT = "";
+
+const MAX_REFERRALS = 5;
+const RATING_ITEMS = [
+	["nota_atendimento", "Qualidade do atendimento"],
+	["nota_comunicacao", "Clareza na comunicação"],
+	["nota_agilidade", "Agilidade / tempo de resposta"],
+	["nota_conhecimento", "Conhecimento técnico da equipe"],
+	["nota_custo_beneficio", "Custo-benefício"]
+];
+
+const form = document.getElementById("survey");
+const steps = [...form.querySelectorAll(".step")];
+const totalSteps = steps.length - 1; // sem a tela de agradecimento
+let current = 0;
+
+/* ---------- monta NPS ---------- */
+const npsGroup = document.getElementById("npsGroup");
+for (let i = 0; i <= 10; i++) {
+	npsGroup.insertAdjacentHTML("beforeend",
+		`<label><input type="radio" name="nps" value="${i}" aria-label="Nota ${i}"><span>${i}</span></label>`);
+}
+
+/* ---------- monta estrelas ---------- */
+const ratings = document.getElementById("ratings");
+RATING_ITEMS.forEach(([name, label]) => {
+	let stars = "";
+	for (let i = 5; i >= 1; i--) {
+		stars += `<label title="${i} estrela${i > 1 ? "s" : ""}"><input type="radio" name="${name}" value="${i}" aria-label="${label}: ${i}"><span>★</span></label>`;
+	}
+	ratings.insertAdjacentHTML("beforeend",
+		`<div class="rating-row"><span class="label">${label}</span><div class="stars">${stars}</div></div>`);
+});
+
+/* ---------- indicações ---------- */
+const refBox = document.getElementById("referrals");
+const addRefBtn = document.getElementById("addRef");
+const consentWrap = document.getElementById("consentWrap");
+
+function addReferral() {
+	const count = refBox.children.length;
+	if (count >= MAX_REFERRALS) return;
+	const div = document.createElement("div");
+	div.className = "referral";
+	div.innerHTML = `
+		<h3>Indicação</h3>
+		${count > 0 ? '<button type="button" class="remove-ref">Remover ✕</button>' : ""}
+		<div class="grid2">
+			<div class="field full"><label>Nome completo</label><input type="text" data-k="nome" autocomplete="off"></div>
+			<div class="field"><label>Telefone / WhatsApp</label><input type="tel" data-k="telefone" placeholder="(00) 00000-0000" autocomplete="off"><div class="error">Telefone inválido.</div></div>
+			<div class="field"><label>E-mail</label><input type="email" data-k="email" placeholder="nome@exemplo.com" autocomplete="off"><div class="error">E-mail inválido.</div></div>
+			<div class="field"><label>Empresa <span class="opt">(opcional)</span></label><input type="text" data-k="empresa" autocomplete="off"></div>
+			<div class="field"><label>Relação com você</label>
+				<select data-k="relacao">
+					<option value="">Selecione</option>
+					<option>Amigo(a)</option><option>Familiar</option><option>Colega de trabalho</option>
+					<option>Parceiro(a) de negócios</option><option>Cliente</option><option>Outro</option>
+				</select>
+			</div>
+		</div>`;
+	refBox.appendChild(div);
+	div.querySelector(".remove-ref")?.addEventListener("click", () => { div.remove(); renumber(); });
+	div.querySelector('[data-k="telefone"]').addEventListener("input", maskPhone);
+	div.addEventListener("input", updateConsent);
+	renumber();
+}
+function renumber() {
+	[...refBox.children].forEach((d, i) => d.querySelector("h3").textContent = `Indicação ${i + 1}`);
+	addRefBtn.style.display = refBox.children.length >= MAX_REFERRALS ? "none" : "";
+	updateConsent();
+}
+function maskPhone(e) {
+	let v = e.target.value.replace(/\D/g, "").slice(0, 11);
+	if (v.length > 10) v = v.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
+	else if (v.length > 6) v = v.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, "($1) $2-$3");
+	else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})/, "($1) $2");
+	else if (v.length > 0) v = v.replace(/^(\d{0,2})/, "($1");
+	e.target.value = v;
+}
+function getReferrals() {
+	return [...refBox.children].map(d => {
+		const o = {};
+		d.querySelectorAll("[data-k]").forEach(el => o[el.dataset.k] = el.value.trim());
+		return o;
+	}).filter(o => o.nome || o.telefone || o.email);
+}
+function updateConsent() {
+	consentWrap.style.display = getReferrals().length ? "flex" : "none";
+}
+addRefBtn.addEventListener("click", addReferral);
+addReferral();
+
+/* ---------- validação ---------- */
+function val(name) {
+	const el = form.querySelector(`[name="${name}"]:checked`);
+	return el ? el.value : "";
+}
+function validateStep(idx) {
+	const step = steps[idx];
+	let ok = true;
+	step.querySelectorAll("[data-required]").forEach(q => {
+		const key = q.dataset.required;
+		const filled = key === "ratings" ? RATING_ITEMS.every(([n]) => val(n)) : !!val(key);
+		q.classList.toggle("invalid", !filled);
+		if (!filled) ok = false;
+	});
+	if (step.dataset.step === "4") {
+		const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+		[...refBox.children].forEach(d => {
+			const tel = d.querySelector('[data-k="telefone"]');
+			const em = d.querySelector('[data-k="email"]');
+			const telBad = tel.value && tel.value.replace(/\D/g, "").length < 10;
+			const emBad = em.value && !emailRe.test(em.value.trim());
+			tel.parentElement.classList.toggle("invalid", !!telBad);
+			em.parentElement.classList.toggle("invalid", !!emBad);
+			if (telBad || emBad) ok = false;
+		});
+		const needConsent = getReferrals().length && !document.getElementById("consent").checked;
+		document.getElementById("consentQ").classList.toggle("invalid", !!needConsent);
+		if (needConsent) ok = false;
+	}
+	if (!ok) step.querySelector(".invalid")?.scrollIntoView({ behavior: "smooth", block: "center" });
+	return ok;
+}
+form.addEventListener("change", e => {
+	const q = e.target.closest("[data-required]");
+	if (q && q.classList.contains("invalid")) validateStep(current);
+});
+
+/* ---------- navegação ---------- */
+const prevBtn = document.getElementById("prev");
+const nextBtn = document.getElementById("next");
+function show(idx) {
+	steps.forEach((s, i) => s.classList.toggle("active", i === idx));
+	current = idx;
+	const done = steps[idx].dataset.step === "done";
+	document.getElementById("bar").style.width = done ? "100%" : `${(idx / totalSteps) * 100}%`;
+	document.getElementById("stepLabel").textContent = done ? "Concluído" : `Etapa ${idx + 1} de ${totalSteps}`;
+	document.getElementById("nav").style.display = done ? "none" : "flex";
+	prevBtn.style.visibility = idx === 0 ? "hidden" : "visible";
+	nextBtn.textContent = idx === totalSteps - 1 ? "Enviar respostas ✓" : "Continuar →";
+	window.scrollTo({ top: 0, behavior: "smooth" });
+}
+prevBtn.addEventListener("click", () => show(current - 1));
+nextBtn.addEventListener("click", async () => {
+	if (!validateStep(current)) return;
+	if (current < totalSteps - 1) return show(current + 1);
+	await submit();
+});
+
+/* ---------- envio ---------- */
+function collect() {
+	const fd = new FormData(form);
+	const data = { data_resposta: new Date().toLocaleString("pt-BR") };
+	for (const [k, v] of fd.entries()) data[k] = typeof v === "string" ? v.trim() : v;
+	["consentimento_indicacao", "pode_citar_nome"].forEach(k => data[k] = data[k] || "Não");
+	const nps = Number(data.nps);
+	data.nps_categoria = nps >= 9 ? "Promotor" : nps >= 7 ? "Neutro" : "Detrator";
+	data.indicacoes = getReferrals();
+	return data;
+}
+async function submit() {
+	const data = collect();
+	nextBtn.disabled = true;
+	nextBtn.textContent = "Enviando...";
+	try {
+		if (ENDPOINT) {
+			await fetch(ENDPOINT, {
+				method: "POST",
+				// text/plain evita bloqueio de CORS no Google Apps Script
+				headers: { "Content-Type": "text/plain;charset=utf-8" },
+				body: JSON.stringify(data),
+				mode: ENDPOINT.includes("script.google.com") ? "no-cors" : "cors"
+			});
+		} else {
+			const saved = JSON.parse(localStorage.getItem("prospera_respostas") || "[]");
+			saved.push(data);
+			localStorage.setItem("prospera_respostas", JSON.stringify(saved));
+			console.info("Modo de teste: resposta salva no navegador.", data);
+		}
+		const n = data.indicacoes.length;
+		if (n) document.getElementById("thanksMsg").textContent =
+			`Sua resposta foi registrada e recebemos ${n} indicaç${n > 1 ? "ões" : "ão"}. Obrigado pela confiança!`;
+		show(steps.length - 1);
+	} catch (err) {
+		alert("Não foi possível enviar agora. Verifique sua conexão e tente novamente.");
+		nextBtn.disabled = false;
+		nextBtn.textContent = "Enviar respostas ✓";
+	}
+}
+
+show(0);
+</script>
+</body>
+</html>
